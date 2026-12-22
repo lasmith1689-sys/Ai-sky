@@ -65,6 +65,27 @@ final class InsightsTests: XCTestCase {
         XCTAssertTrue(text.hasSuffix("."))
     }
 
+    /// CI's December 22 screenshot said "Snow tomorrow and on Thursday" for a 57° rainy tomorrow.
+    func testWeekSummaryNamesEachDaysPrecipitation() {
+        func summary(_ kinds: [PrecipitationKind]) -> String {
+            var days = Array(SampleData.snapshot(now: Fixtures.now).daily.prefix(7))
+            for index in days.indices {
+                let kind = index < kinds.count ? kinds[index] : .none
+                days[index].condition = .cloudy
+                days[index].precipitationKind = kind
+                days[index].precipitationChance = kind == .none ? 0 : 0.8
+                days[index].precipitationAmount = kind == .none ? 0 : 3
+            }
+            return ForecastNarrator.weekSummary(days: days, now: Fixtures.now, timeZone: Fixtures.chicago, formatter: Fixtures.imperial)
+        }
+        let mixed = summary([.none, .rain, .snow])
+        XCTAssertTrue(mixed.hasPrefix("Rain tomorrow and snow on "), mixed)
+        let three = summary([.rain, .rain, .snow])
+        XCTAssertTrue(three.hasPrefix("Rain and snow today through "), three)
+        let same = summary([.none, .snow, .snow])
+        XCTAssertTrue(same.hasPrefix("Snow tomorrow and on "), same)
+    }
+
     func testFeelsLike() {
         XCTAssertEqual(FeelsLikeInsight.explanation(temperature: 30, apparentTemperature: 35, humidity: 0.7, windSpeed: 5, isDaylight: true),
                        "Humidity is making it feel warmer.")

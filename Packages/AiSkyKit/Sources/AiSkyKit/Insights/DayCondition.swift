@@ -18,7 +18,9 @@ enum DayCondition {
         guard hours.count >= 20, daytime.count >= 6, clouds.count >= 6 else { return reported }
 
         if reported.isPrecipitation {
-            if (amount ?? 1) >= 0.25 || (chance ?? 0) >= 0.3 { return reported }
+            // An unlikely trace doesn't name the day. Past days have no chance, only an amount.
+            let matters = chance.map { $0 >= 0.3 || (amount ?? 0) >= 1 } ?? ((amount ?? 1) >= 0.25)
+            if matters { return reported }
         } else if reported.family == .fog {
             let foggy = daytime.filter { $0.condition.family == .fog }.count
             if foggy * 3 >= daytime.count { return reported }

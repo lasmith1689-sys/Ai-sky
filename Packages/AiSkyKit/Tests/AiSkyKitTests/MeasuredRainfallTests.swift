@@ -291,6 +291,10 @@ final class DayConditionTests: XCTestCase {
         XCTAssertEqual(DayCondition.representative(reported: .thunderstorms, amount: 0.1, chance: 0.4, hours: clear), .thunderstorms)
         XCTAssertEqual(DayCondition.representative(reported: .drizzle, amount: 0.1, chance: 0.1, hours: clear), .clear)
         XCTAssertEqual(DayCondition.representative(reported: .rain, amount: nil, chance: nil, hours: clear), .rain)
+        // CI's December 22 screenshot: "Drizzle" and 20% above "Mostly cloudy throughout the day."
+        let gray = hours { _ in 0.8 }
+        XCTAssertEqual(DayCondition.representative(reported: .drizzle, amount: 0.5, chance: 0.2, hours: gray), .mostlyCloudy)
+        XCTAssertEqual(DayCondition.representative(reported: .drizzle, amount: 0.5, chance: nil, hours: gray), .drizzle)
     }
 
     func testMorningFogDoesNotNameTheDay() {

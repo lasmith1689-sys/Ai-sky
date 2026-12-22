@@ -60,13 +60,21 @@ public enum ForecastNarrator {
         guard days.count >= 2 else { return "" }
 
         let wetDays = days.enumerated().filter { ($0.element.precipitationChance ?? 0) >= 0.5 || ($0.element.precipitationAmount ?? 0) >= 2.5 }
-        var counts: [PrecipitationKind: Int] = [:]
-        for (_, day) in wetDays {
+        let wetKinds = wetDays.map { _, day -> PrecipitationKind in
             let kind = day.precipitationKind == .none ? day.condition.precipitationKind : day.precipitationKind
-            counts[kind == .none ? .rain : kind, default: 0] += 1
+            return kind == .none ? .rain : kind
         }
-        let kind = counts.max { $0.value < $1.value }?.key ?? .rain
-        let noun = kind == .mixed ? "Wintry mix" : kind.noun.capitalizedFirst
+        // Every kind that falls, in the order it arrives: one word would be wrong for some days.
+        var kinds: [PrecipitationKind] = []
+        for kind in wetKinds where !kinds.contains(kind) {
+            kinds.append(kind)
+        }
+        let noun: String
+        switch kinds.count {
+        case 0, 1: noun = (kinds.first ?? .rain).noun.capitalizedFirst
+        case 2: noun = "\(kinds[0].noun) and \(kinds[1].noun)".capitalizedFirst
+        default: noun = "Rain and wintry weather"
+        }
 
         func name(_ index: Int) -> String {
             switch index {
@@ -83,6 +91,9 @@ public enum ForecastNarrator {
             precipitationPart = "No precipitation throughout the week"
         case 1:
             precipitationPart = "\(noun) \(indices[0] <= 1 ? name(indices[0]) : "on " + name(indices[0]))"
+        case 2 where kinds.count == 2:
+            let when = indices.map { dayPhrase($0, name: name) }
+            precipitationPart = "\(kinds[0].noun) \(when[0]) and \(kinds[1].noun) \(when[1])".capitalizedFirst
         case 2:
             precipitationPart = "\(noun) \(joinDays(indices.map(name)))"
         default:
