@@ -1,0 +1,152 @@
+{
+ "iemre_domain": "conus",
+ "data": [
+  {
+   "date": "2026-12-01",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.02,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.12
+  },
+  {
+   "date": "2026-12-02",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-03",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-04",
+   "mrms_precip_in": 0.28,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.24,
+   "climate_daily_precip_in": 0.14
+  },
+  {
+   "date": "2026-12-05",
+   "mrms_precip_in": 0.03,
+   "prism_precip_in": 0.34,
+   "daily_precip_in": 0.07,
+   "climate_daily_precip_in": 0.14
+  },
+  {
+   "date": "2026-12-06",
+   "mrms_precip_in": 0.35,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.37,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-07",
+   "mrms_precip_in": 0.47,
+   "prism_precip_in": 0.95,
+   "daily_precip_in": 0.36,
+   "climate_daily_precip_in": 0.14
+  },
+  {
+   "date": "2026-12-08",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.14
+  },
+  {
+   "date": "2026-12-09",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-10",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.14
+  },
+  {
+   "date": "2026-12-11",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.15
+  },
+  {
+   "date": "2026-12-12",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-13",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.14
+  },
+  {
+   "date": "2026-12-14",
+   "mrms_precip_in": 1.69,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 1.96,
+   "climate_daily_precip_in": 0.14
+  },
+  {
+   "date": "2026-12-15",
+   "mrms_precip_in": 0.35,
+   "prism_precip_in": 2.08,
+   "daily_precip_in": 0.53,
+   "climate_daily_precip_in": 0.14
+  },
+  {
+   "date": "2026-12-16",
+   "mrms_precip_in": 0.22,
+   "prism_precip_in": 0.48,
+   "daily_precip_in": 0.11,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-17",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.16,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-18",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-19",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": 0.0,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-20",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": null,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.13
+  },
+  {
+   "date": "2026-12-21",
+   "mrms_precip_in": 0.0,
+   "prism_precip_in": null,
+   "daily_precip_in": 0.0,
+   "climate_daily_precip_in": 0.13
+  }
+ ]
+}
