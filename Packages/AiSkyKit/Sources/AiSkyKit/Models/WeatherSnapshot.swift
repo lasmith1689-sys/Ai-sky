@@ -403,11 +403,14 @@ public struct PrecipitationSample: Codable, Sendable, Equatable {
     public var amount: Double
     /// cm
     public var snowfall: Double?
+    /// `true` when radar and rain gauges measured `amount`; otherwise it's a weather-model estimate.
+    public var isMeasured: Bool?
 
-    public init(date: Date, amount: Double, snowfall: Double? = nil) {
+    public init(date: Date, amount: Double, snowfall: Double? = nil, isMeasured: Bool? = nil) {
         self.date = date
         self.amount = amount
         self.snowfall = snowfall
+        self.isMeasured = isMeasured
     }
 }
 

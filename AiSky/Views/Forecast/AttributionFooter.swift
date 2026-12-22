@@ -40,6 +40,13 @@ struct AttributionFooter: View {
                      : "Air quality & precipitation history by Open-Meteo.com (CC BY 4.0)")
             }
 
+            if snapshot.precipitationHistory?.measuredThrough != nil {
+                Link(destination: URL(string: "https://mesonet.agron.iastate.edu/")!) {
+                    Text("Measured rainfall: NOAA Stage IV via Iowa Environmental Mesonet")
+                        .multilineTextAlignment(.center)
+                }
+            }
+
             if snapshot.location.isLikelyInUnitedStates && snapshot.source == .openMeteo {
                 Text("Alerts from the National Weather Service")
             }

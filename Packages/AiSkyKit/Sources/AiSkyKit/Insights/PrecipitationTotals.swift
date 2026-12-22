@@ -6,7 +6,7 @@ public struct PrecipitationTotals: Sendable, Equatable {
         public var id: Date { date }
         /// Local midnight.
         public var date: Date
-        /// Observed (analyzed) precipitation, mm.
+        /// Precipitation that fell, mm: measured or estimated (see ``PrecipitationTotals/measuredThrough``).
         public var observed: Double
         /// Forecast precipitation still to come, mm.
         public var forecast: Double
@@ -39,6 +39,9 @@ public struct PrecipitationTotals: Sendable, Equatable {
     public var snowNext24Hours: Double?
 
     public var lastPrecipitation: LastPrecipitation?
+    /// Past amounts are measured up to this time and estimated after it; `nil` when they are all
+    /// estimates.
+    public var measuredThrough: Date?
     /// Past 14 days, today, and the next 6 days.
     public var dailyBars: [Bar]
 
@@ -65,6 +68,7 @@ public struct PrecipitationTotals: Sendable, Equatable {
         }
 
         var totals = PrecipitationTotals(dailyBars: [])
+        totals.measuredThrough = snapshot.precipitationHistory?.measuredThrough
         if !hourlyHistory.isEmpty {
             totals.pastHour = pastSum(3600) { $0.amount }
             totals.past24Hours = pastSum(24 * 3600) { $0.amount }

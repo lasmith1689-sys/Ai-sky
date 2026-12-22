@@ -40,15 +40,26 @@ struct PrecipitationCard: View {
             }
 
             if !totals.dailyBars.isEmpty {
-                PrecipitationHistoryChart(bars: totals.dailyBars, formatter: formatter, timeZone: snapshot.timeZone)
+                PrecipitationHistoryChart(
+                    bars: totals.dailyBars,
+                    pastLabel: pastLabel(totals),
+                    formatter: formatter,
+                    timeZone: snapshot.timeZone
+                )
                     .frame(height: 130)
                     .padding(.top, 4)
                 HStack(spacing: 14) {
-                    legend(color: t.rain, text: "Observed")
+                    legend(color: t.rain, text: pastLabel(totals))
                     legend(color: t.rain.opacity(0.4), text: "Forecast")
                 }
                 .font(t.look == .liquid ? .caption2 : t.font(.label, 10))
                 .foregroundStyle(t.ink2)
+                if let through = totals.measuredThrough {
+                    Text("Measured by radar and rain gauges through \(measuredTime(through, formatter)). Newer hours are estimates.")
+                        .font(t.look == .liquid ? .caption2 : t.font(.text, 11))
+                        .foregroundStyle(t.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             if let onShowHistory {
@@ -88,6 +99,18 @@ struct PrecipitationCard: View {
         }
     }
 
+    /// Model estimates aren't observations, so say which one the past bars are.
+    private func pastLabel(_ totals: PrecipitationTotals) -> String {
+        totals.measuredThrough == nil ? "Estimated" : "Measured"
+    }
+
+    private func measuredTime(_ date: Date, _ formatter: WeatherFormatter) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = snapshot.timeZone
+        let hour = formatter.hour(date, timeZone: snapshot.timeZone)
+        return calendar.isDate(date, inSameDayAs: now) ? hour : "\(formatter.weekday(date, timeZone: snapshot.timeZone)) \(hour)"
+    }
+
     private func lastRainText(_ totals: PrecipitationTotals) -> String? {
         guard let last = totals.lastPrecipitation else { return nil }
         let hours = now.timeIntervalSince(last.date) / 3600
@@ -101,6 +124,8 @@ struct PrecipitationCard: View {
 struct PrecipitationHistoryChart: View {
     @Environment(\.lookTokens) private var t
     let bars: [PrecipitationTotals.Bar]
+    /// "Measured" or "Estimated", for VoiceOver.
+    let pastLabel: String
     let formatter: WeatherFormatter
     let timeZone: TimeZone
 
@@ -114,7 +139,7 @@ struct PrecipitationHistoryChart: View {
                 )
                 .foregroundStyle(t.rain)
                 .accessibilityLabel(label(bar))
-                .accessibilityValue("\(formatter.precipitation(bar.observed)) observed")
+                .accessibilityValue("\(formatter.precipitation(bar.observed)) \(pastLabel.lowercased())")
                 BarMark(
                     x: .value("Day", label(bar)),
                     y: .value("Forecast", formatter.precipitationValue(bar.forecast)),

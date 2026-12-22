@@ -15,7 +15,8 @@ enum OpenMeteoMapper {
 
         let allHours = response.hourly.map(hourly(from:)) ?? []
         let current = self.current(from: currentBlock, temperature: temperature, hours: allHours)
-        let (days, pastDays) = response.daily.map { daily(from: $0, timeZone: timeZone, now: now) } ?? ([], [])
+        let (reportedDays, pastDays) = response.daily.map { daily(from: $0, timeZone: timeZone, now: now) } ?? ([], [])
+        let days = reportedDays.map { withRepresentativeCondition($0, hours: allHours, timeZone: timeZone) }
         let history = precipitationHistory(hourly: response.hourly, pastDays: pastDays, now: now)
         let nextHour = response.minutely15.flatMap { minutely(from: $0, now: now) }
 
@@ -183,6 +184,25 @@ enum OpenMeteoMapper {
             windGustMax: d.windGustsMax.value(at: index),
             windDirectionDominant: d.windDirectionDominant.value(at: index)
         )
+    }
+
+    /// Replaces the day's most severe condition with the one that describes it. `hours` may span
+    /// other days.
+    static func withRepresentativeCondition(_ day: DailyForecast, hours: [HourlyForecast], timeZone: TimeZone) -> DailyForecast {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let end = calendar.date(byAdding: .day, value: 1, to: day.date) else { return day }
+        var result = day
+        result.condition = DayCondition.representative(
+            reported: day.condition,
+            amount: day.precipitationAmount,
+            chance: day.precipitationChance,
+            hours: hours.filter { $0.date >= day.date && $0.date < end }
+        )
+        if day.condition.isPrecipitation, !result.condition.isPrecipitation {
+            result.precipitationKind = .none
+        }
+        return result
     }
 
     // MARK: Next hour (15-minute data)

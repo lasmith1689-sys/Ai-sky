@@ -88,10 +88,27 @@ struct RainHistoryView: View {
             }
             RainStatsGrid(summary: summary, normals: history.record.normals, formatter: formatter, timeZone: history.calendar.timeZone)
             WetDaysCard(summary: summary, record: history.record, formatter: formatter)
-            Text("Totals for the last three months come from Open-Meteo's weather-model analyses; older days come from ERA5 and ECMWF reanalysis. They're estimates for the area, not rain-gauge readings. Normals are the 1991–2020 average.")
+            Text(sourceNote)
                 .font(t.look == .liquid ? .caption : t.font(.text, 12))
                 .foregroundStyle(t.ink2)
         }
+    }
+
+    private var sourceNote: String {
+        let days = history.record.eachDay(in: history.range).compactMap { history.record.days[$0] }
+        let measured = days.filter { $0.isMeasured == true }.count
+        let totals: String
+        if measured == 0 {
+            totals = "Totals for the last three months come from Open-Meteo's weather-model analyses; older days come from ERA5 and ECMWF reanalysis. They're estimates for the area, not rain-gauge readings."
+        } else if measured >= days.count - 1 {
+            totals = "Totals are measured: NOAA radar corrected by rain gauges. Today's newest hours are estimates."
+        } else {
+            totals = "\(measured) of \(days.count) days are measured by NOAA radar and rain gauges; the rest are weather-model estimates."
+        }
+        let normals = history.record.normals?.isStationBased == true
+            ? "Normals are the 1991–2020 average at the nearest NCEI climate station."
+            : "Normals are the 1991–2020 reanalysis average."
+        return totals + " " + normals
     }
 
     private var customRangePicker: some View {

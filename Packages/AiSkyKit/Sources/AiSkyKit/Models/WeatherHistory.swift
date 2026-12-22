@@ -19,6 +19,8 @@ public struct HistoricalDay: Codable, Sendable, Equatable {
     /// A future date, so the values are a forecast.
     public var isForecast: Bool
     public var isToday: Bool
+    /// The rain amounts were measured by radar and gauges rather than modeled.
+    public var hasMeasuredRainfall: Bool?
 
     public init(
         date: Date,
@@ -53,6 +55,12 @@ public struct HistoricalDay: Codable, Sendable, Equatable {
 
     /// Where the numbers come from, for the footer.
     public var sourceDescription: String {
+        hasMeasuredRainfall == true
+            ? modelDescription + " Rainfall is measured: NOAA radar corrected by rain gauges."
+            : modelDescription
+    }
+
+    private var modelDescription: String {
         switch source {
         case .forecastModels:
             return isForecast
@@ -72,11 +80,14 @@ public struct PrecipitationNormals: Codable, Sendable, Equatable {
     public var dailyMeans: [Double]
     public var firstYear: Int
     public var lastYear: Int
+    /// From NCEI's weather stations rather than reanalysis.
+    public var isStationBased: Bool?
 
-    public init(dailyMeans: [Double], firstYear: Int, lastYear: Int) {
+    public init(dailyMeans: [Double], firstYear: Int, lastYear: Int, isStationBased: Bool? = nil) {
         self.dailyMeans = dailyMeans
         self.firstYear = firstYear
         self.lastYear = lastYear
+        self.isStationBased = isStationBased
     }
 
     private static let daysBeforeMonth = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]
@@ -144,10 +155,15 @@ public struct PrecipitationNormals: Codable, Sendable, Equatable {
         guard counts.filter({ $0 > 0 }).count >= 300, lastYear - firstYear >= 2 else { return nil }
 
         let raw: [Double?] = (0..<366).map { counts[$0] > 0 ? sums[$0] / Double(counts[$0]) : nil }
-        let smoothed: [Double] = (0..<366).map { index in
+        return PrecipitationNormals(dailyMeans: smoothed(raw, radius: smoothingRadius), firstYear: firstYear, lastYear: lastYear)
+    }
+
+    /// Moving average over 366 calendar days, wrapping around the new year.
+    static func smoothed(_ raw: [Double?], radius: Int) -> [Double] {
+        (0..<366).map { index in
             var total = 0.0
             var count = 0
-            for offset in -smoothingRadius...smoothingRadius {
+            for offset in -radius...radius {
                 if let value = raw[(index + offset + 366) % 366] {
                     total += value
                     count += 1
@@ -155,6 +171,5 @@ public struct PrecipitationNormals: Codable, Sendable, Equatable {
             }
             return count > 0 ? total / Double(count) : 0
         }
-        return PrecipitationNormals(dailyMeans: smoothed, firstYear: firstYear, lastYear: lastYear)
     }
 }

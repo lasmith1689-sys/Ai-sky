@@ -261,6 +261,9 @@ public struct WeatherHistoryClient: Sendable {
         guard summary != nil || !hours.isEmpty else {
             throw WeatherServiceError.noData
         }
+        summary = summary.map {
+            OpenMeteoMapper.withRepresentativeCondition($0, hours: hours, timeZone: TimeZone(identifier: timeZoneID) ?? calendar.timeZone)
+        }
         if isPast {
             // What fell matters for past days, not what was once forecast.
             summary?.precipitationChance = nil

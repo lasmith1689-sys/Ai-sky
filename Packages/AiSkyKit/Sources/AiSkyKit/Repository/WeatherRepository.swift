@@ -8,6 +8,8 @@ import FoundationNetworking
 /// * Apple Weather (WeatherKit) is used when the build has the entitlement and the user
 ///   hasn't chosen Open-Meteo. Open-Meteo is always fetched in parallel: it supplies the
 ///   precipitation history and acts as an automatic fallback if Apple Weather fails.
+/// * In the contiguous U.S., past rain is measured (radar and gauges, see ``MeasuredRainfallStore``);
+///   Open-Meteo's estimates fill in the newest hours and other places.
 /// * Air quality always comes from Open-Meteo (CAMS models).
 /// * U.S. alerts come from the National Weather Service when Apple Weather isn't in use.
 public struct WeatherRepository: Sendable {
@@ -15,6 +17,7 @@ public struct WeatherRepository: Sendable {
     public let nws: NWSAlertsClient
     public let cache: SnapshotCache
     public let store: SharedStore
+    let measuredRainfall: MeasuredRainfallStore
     /// Overrides ``BuildConfiguration/isWeatherKitEnabled`` (tests / previews).
     public let weatherKitAvailable: Bool
 
@@ -23,12 +26,14 @@ public struct WeatherRepository: Sendable {
         nws: NWSAlertsClient = NWSAlertsClient(),
         cache: SnapshotCache = .shared,
         store: SharedStore = .shared,
+        measuredRainfall: MeasuredRainfallStore = .shared,
         weatherKitAvailable: Bool = BuildConfiguration.isWeatherKitEnabled
     ) {
         self.openMeteo = openMeteo
         self.nws = nws
         self.cache = cache
         self.store = store
+        self.measuredRainfall = measuredRainfall
         self.weatherKitAvailable = weatherKitAvailable
     }
 
@@ -137,6 +142,8 @@ public struct WeatherRepository: Sendable {
             try await nws.activeAlerts(latitude: location.latitude, longitude: location.longitude)
         }
 
+        async let measuredResult = measuredRainfall.rainfall(for: location, now: now)
+
         let openMeteoSnapshot = await openMeteoResult
         let weatherKitSnapshot = await weatherKitResult
         let airQuality = await airQualityResult
@@ -178,6 +185,12 @@ public struct WeatherRepository: Sendable {
             throw error
         }
 
+        if let rainfall = await measuredResult {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = snapshot.timeZone
+            snapshot.precipitationHistory = (snapshot.precipitationHistory ?? PrecipitationHistory(hourly: [], daily: []))
+                .applying(rainfall, calendar: calendar, now: now)
+        }
         if case .success(let value) = airQuality {
             snapshot.airQuality = value
         }

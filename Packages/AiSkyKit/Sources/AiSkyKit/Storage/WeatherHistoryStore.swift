@@ -2,6 +2,9 @@ import Foundation
 
 /// Fetches and caches rainfall history, climate normals and Time Machine days.
 ///
+/// In the contiguous U.S., rain since 2002 is measured (see ``MeasuredRainfallStore``) and normals
+/// come from weather stations; elsewhere, and whenever that fails, both are Open-Meteo's estimates.
+///
 /// Normals never change, so they are kept on disk; daily totals and days are kept in memory.
 public actor WeatherHistoryStore {
     public static let shared = WeatherHistoryStore(
@@ -21,13 +24,15 @@ public actor WeatherHistoryStore {
     }
 
     private let client: WeatherHistoryClient
+    private let measured: MeasuredRainfallStore
     private let directory: URL
     private var ranges: [String: [CachedRange]] = [:]
     private var normals: [String: PrecipitationNormals] = [:]
     private var days: [String: (fetchedAt: Date, day: HistoricalDay)] = [:]
 
-    public init(client: WeatherHistoryClient = WeatherHistoryClient(), directory: URL) {
+    public init(client: WeatherHistoryClient = WeatherHistoryClient(), measured: MeasuredRainfallStore = .shared, directory: URL) {
         self.client = client
+        self.measured = measured
         self.directory = directory
     }
 
@@ -45,14 +50,29 @@ public actor WeatherHistoryStore {
         }) {
             return cached.samples.filter { range.contains($0.date) }
         }
-        let samples = try await client.dailyPrecipitation(
-            latitude: location.latitude,
-            longitude: location.longitude,
-            from: range.lowerBound,
-            to: range.upperBound,
-            calendar: calendar,
-            today: now
-        )
+        let client = self.client
+        async let measuredTotals = measured.dailyTotals(for: location, range: range, calendar: calendar, now: now)
+        async let estimatedTotals = capture {
+            try await client.dailyPrecipitation(
+                latitude: location.latitude,
+                longitude: location.longitude,
+                from: range.lowerBound,
+                to: range.upperBound,
+                calendar: calendar,
+                today: now
+            )
+        }
+        let measurements = await measuredTotals
+        let samples: [PrecipitationSample]
+        switch await estimatedTotals {
+        case .success(let estimates):
+            samples = MeasuredRainfall.overlayDays(measurements, on: estimates, calendar: calendar)
+        case .failure(let error):
+            // Measurements alone will do when they cover the whole range.
+            let days = calendar.dateComponents([.day], from: range.lowerBound, to: range.upperBound).day ?? 0
+            guard !measurements.isEmpty, measurements.count >= days else { throw error }
+            samples = measurements
+        }
         var entries = ranges[key, default: []].filter { now.timeIntervalSince($0.fetchedAt) < Self.dailyMaxAge }
         entries.append(CachedRange(range: range, fetchedAt: now, samples: samples))
         ranges[key] = Array(entries.suffix(6))
@@ -65,19 +85,42 @@ public actor WeatherHistoryStore {
         if let cached = normals[key] {
             return cached
         }
+        if MeasuredRainfallClient.covers(location) {
+            let file = directory.appendingPathComponent("normals-station-\(key).json")
+            if let data = try? Data(contentsOf: file),
+               let stored = try? JSONDecoder().decode(PrecipitationNormals.self, from: data) {
+                normals[key] = stored
+                return stored
+            }
+            if let fetched = try? await measured.normals(for: location) {
+                normals[key] = fetched
+                save(fetched, to: file)
+                return fetched
+            }
+            // Fall back to reanalysis without remembering it in memory, so the next visit asks again.
+            return try await reanalysisNormals(for: location, key: key)
+        }
+        let fetched = try await reanalysisNormals(for: location, key: key)
+        normals[key] = fetched
+        return fetched
+    }
+
+    private func reanalysisNormals(for location: WeatherLocation, key: String) async throws -> PrecipitationNormals {
         let file = directory.appendingPathComponent("normals-\(key).json")
         if let data = try? Data(contentsOf: file),
            let stored = try? JSONDecoder().decode(PrecipitationNormals.self, from: data) {
-            normals[key] = stored
             return stored
         }
         let fetched = try await client.precipitationNormals(latitude: location.latitude, longitude: location.longitude)
-        normals[key] = fetched
+        save(fetched, to: file)
+        return fetched
+    }
+
+    private func save(_ normals: PrecipitationNormals, to file: URL) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(fetched) {
+        if let data = try? JSONEncoder().encode(normals) {
             try? data.write(to: file, options: .atomic)
         }
-        return fetched
     }
 
     /// One day of weather for the Time Machine.
@@ -95,7 +138,14 @@ public actor WeatherHistoryStore {
                 return cached.day
             }
         }
-        let day = try await client.day(for: location, date: dayStart, calendar: calendar, today: now)
+        var day = try await client.day(for: location, date: dayStart, calendar: calendar, today: now)
+        if !day.isForecast, !day.isToday, let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) {
+            let total = await measured.dailyTotals(for: location, range: dayStart...dayStart, calendar: calendar, now: now).first
+            if let total {
+                let hours = await measured.hours(for: location, from: dayStart, to: dayEnd, now: now)
+                day = day.applyingMeasured(hours: hours, total: total.amount)
+            }
+        }
         if days.count > 60 {
             days.removeAll()
         }

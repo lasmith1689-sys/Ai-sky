@@ -116,7 +116,7 @@ struct SettingsTab: View {
             return message
         }
         if model.repository.weatherKitAvailable {
-            return "Apple Weather (the technology behind Dark Sky) provides minute-by-minute rain forecasts and government alerts. Open-Meteo supplies air quality and rainfall history."
+            return "Apple Weather (the technology behind Dark Sky) provides minute-by-minute rain forecasts and government alerts. Open-Meteo supplies air quality. Past rain is measured by radar and gauges in the contiguous U.S., and estimated by Open-Meteo elsewhere."
         }
         return "Forecasts come from Open-Meteo's high-resolution models (15-minute precipitation, feels-like, air quality). To add Apple Weather's minute-by-minute rain forecasts, enable WeatherKit (see the README)."
     }
@@ -239,7 +239,7 @@ struct SettingsTab: View {
             Group {
                 Link("Weather data by Open-Meteo.com (CC BY 4.0)", destination: URL(string: "https://open-meteo.com/")!)
                 Link("Alerts: U.S. National Weather Service", destination: URL(string: "https://www.weather.gov/")!)
-                Link("Radar: NOAA NEXRAD via Iowa Environmental Mesonet", destination: URL(string: "https://mesonet.agron.iastate.edu/")!)
+                Link("Radar and measured rainfall: NOAA via Iowa Environmental Mesonet", destination: URL(string: "https://mesonet.agron.iastate.edu/")!)
                 Link("Radar: RainViewer", destination: URL(string: "https://www.rainviewer.com/")!)
                 if model.repository.weatherKitAvailable {
                     Link("Apple Weather data sources", destination: URL(string: "https://developer.apple.com/weatherkit/data-source-attribution/")!)
